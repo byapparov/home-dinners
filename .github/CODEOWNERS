@@ -1,0 +1,5 @@
+# Maintained documents: changed only through pull requests reviewed by the maintainer.
+/ARCHITECTURE.md   @byapparov
+/GLOSSARY.md       @byapparov
+/AGENTS.md         @byapparov
+/.github/CODEOWNERS @byapparov
