@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import test from 'node:test';
 import pg from 'pg';
 import { databaseUrl } from '../db/catalogue.mjs';
-import { importHousehold, loadHousehold, saveHousehold } from '../db/household.mjs';
+import { importHousehold, loadHousehold, saveHousehold, validState } from '../db/household.mjs';
 import { createApp, databaseStore } from '../server.mjs';
 
 const plan = {
@@ -80,4 +80,12 @@ test('an unreachable database answers 503 so browsers keep their own copy', asyn
   equal((await fetch(`${origin}/api/state`)).status, 503);
   const saved = await fetch(`${origin}/api/state`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: 0, state: plan }) });
   equal(saved.status, 503);
+});
+
+test('quality preferences are optional in the household plan and must be lists of mark codes', () => {
+  equal(validState(plan), true);
+  equal(validState({ ...plan, markPreferences: { '*': ['organic'], chicken: [] } }), true);
+  equal(validState({ ...plan, markPreferences: { '*': 'organic' } }), false);
+  equal(validState({ ...plan, markPreferences: { chicken: [3] } }), false);
+  equal(validState({ ...plan, markPreferences: ['organic'] }), false);
 });

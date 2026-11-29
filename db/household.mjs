@@ -2,12 +2,20 @@
 
 export const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-// Weekly plans, pantry stock and which pantry rows are still examples.
+// Quality preferences: mark codes wanted for all ingredients ('*') or for one ingredient. Optional, so
+// plans saved before quality marks still load.
+export function validPreferences(preferences) {
+  return preferences === undefined || (isRecord(preferences) && Object.values(preferences)
+    .every(marks => Array.isArray(marks) && marks.length <= 20 && marks.every(mark => typeof mark === 'string' && mark.length <= 40)));
+}
+
+// Weekly plans, pantry stock, which pantry rows are still examples, and quality preferences.
 export function validState(state) {
   return isRecord(state) && isRecord(state.weeks) && isRecord(state.pantry) && Array.isArray(state.exampleIds)
     && Object.entries(state.weeks).every(([week, plan]) => /^\d{4}-\d{2}-\d{2}$/.test(week) && isRecord(plan))
     && Object.values(state.pantry).every(amount => typeof amount === 'number' && Number.isFinite(amount) && amount >= 0)
-    && state.exampleIds.every(id => typeof id === 'string');
+    && state.exampleIds.every(id => typeof id === 'string')
+    && validPreferences(state.markPreferences);
 }
 
 export async function loadHousehold(db) {

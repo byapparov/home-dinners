@@ -15,9 +15,16 @@ export function productSku(url, ingredientCode, position) {
   return match ? match[1] : `catalogue-${ingredientCode}-${position}`;
 }
 
-export async function seedCatalogue(client, { ingredients, recipes }) {
-  const summary = { ingredients: 0, products: 0, prices: 0, recipes: 0 };
+export async function seedCatalogue(client, { ingredients, recipes, qualityMarks = {} }) {
+  const summary = { ingredients: 0, products: 0, prices: 0, recipes: 0, marks: 0 };
   await client.query("SELECT pg_advisory_xact_lock(hashtextextended('home-cooking:catalogue-seed', 0))");
+  for (const [position, [code, mark]] of Object.entries(qualityMarks).entries()) {
+    await client.query(`
+      INSERT INTO home_cooking.quality_marks (code, kind, name, position) VALUES ($1, $2, $3, $4)
+      ON CONFLICT (code) DO UPDATE SET kind = excluded.kind, name = excluded.name, position = excluded.position`,
+    [code, mark.kind, mark.name, position]);
+    summary.marks += 1;
+  }
   // Clear the ordering first so reordering cannot collide with the unique positions.
   await client.query('UPDATE home_cooking.ingredients SET position = NULL');
   await client.query('UPDATE home_cooking.recipes SET sort_order = NULL');
@@ -37,11 +44,15 @@ export async function seedCatalogue(client, { ingredients, recipes }) {
         const sku = productSku(offer.url, code, index);
         skus.push(sku);
         await client.query(`
-          INSERT INTO home_cooking.products (storefront_code, sku, name, pack_amount, pack_unit, quality_tags, product_url)
-          VALUES ($1, $2, $3, $4, $5, $6, $7)
+          INSERT INTO home_cooking.products (storefront_code, sku, name, pack_amount, pack_unit, product_url)
+          VALUES ($1, $2, $3, $4, $5, $6)
           ON CONFLICT (storefront_code, sku) DO UPDATE SET name = excluded.name, pack_amount = excluded.pack_amount,
-            pack_unit = excluded.pack_unit, quality_tags = excluded.quality_tags, product_url = excluded.product_url`,
-        [storefront, sku, offer.title, offer.size, ingredient.unit, offer.premium ? ['premium'] : [], offer.url]);
+            pack_unit = excluded.pack_unit, product_url = excluded.product_url`,
+        [storefront, sku, offer.title, offer.size, ingredient.unit, offer.url]);
+        // Only adds marks: a product can also be imported, and the import's marks must survive a reseed.
+        await client.query(`
+          INSERT INTO home_cooking.product_quality_marks (storefront_code, sku, mark_code)
+          SELECT $1, $2, unnest($3::text[]) ON CONFLICT DO NOTHING`, [storefront, sku, offer.marks ?? []]);
         await client.query(`
           INSERT INTO home_cooking.ingredient_products (ingredient_code, storefront_code, sku, usable_amount_per_pack, position, seeded)
           VALUES ($1, $2, $3, $4, $5, true)
@@ -102,7 +113,11 @@ export async function readCatalogue(db) {
       FROM home_cooking.ingredients ORDER BY position NULLS LAST, code`,
     `
       SELECT link.ingredient_code, link.storefront_code, link.usable_amount_per_pack AS size,
-        product.name AS title, product.product_url AS url, 'premium' = ANY(product.quality_tags) AS premium,
+        product.name AS title, product.product_url AS url,
+        ARRAY(SELECT mark.code FROM home_cooking.product_quality_marks AS carried
+          JOIN home_cooking.quality_marks AS mark ON mark.code = carried.mark_code
+          WHERE carried.storefront_code = link.storefront_code AND carried.sku = link.sku
+          ORDER BY mark.position NULLS LAST, mark.code) AS marks,
         price.price_pence AS price, price.life_label AS life, price.life_days, price.source <> 'manual' AS observed
       FROM home_cooking.ingredient_products AS link
       JOIN home_cooking.products AS product USING (storefront_code, sku)
@@ -116,10 +131,12 @@ export async function readCatalogue(db) {
       FROM home_cooking.recipes ORDER BY sort_order NULLS LAST, code`,
     `
       SELECT recipe_code, ingredient_code, amount
-      FROM home_cooking.recipe_ingredients ORDER BY recipe_code, position NULLS LAST, ingredient_code`]) {
+      FROM home_cooking.recipe_ingredients ORDER BY recipe_code, position NULLS LAST, ingredient_code`,
+    `
+      SELECT code, kind, name FROM home_cooking.quality_marks ORDER BY position NULLS LAST, code`]) {
     results.push(await db.query(sql));
   }
-  const [ingredientRows, offerRows, recipeRows, needRows] = results;
+  const [ingredientRows, offerRows, recipeRows, needRows, markRows] = results;
 
   const ingredients = {};
   for (const row of ingredientRows.rows) {
@@ -138,7 +155,7 @@ export async function readCatalogue(db) {
     const { ingredient_code: code, storefront_code: storefront } = shown[0];
     ingredients[code].offers[storefront] = shown.map((row, index) => {
       const offer = { id: `${storefront}-${index}`, title: row.title, size: Number(row.size), price: row.price,
-        url: row.url, premium: row.premium };
+        url: row.url, marks: row.marks };
       if (row.life) Object.assign(offer, { life: row.life, lifeDays: row.life_days });
       return offer;
     });
@@ -154,5 +171,6 @@ export async function readCatalogue(db) {
     for (const [key, value] of Object.entries(optional)) if (value !== null) recipe[key] = value;
     return { ...recipe, needs: needs[row.code] ?? {}, steps: row.steps };
   });
-  return { ingredients, recipes };
+  const qualityMarks = Object.fromEntries(markRows.rows.map(row => [row.code, { kind: row.kind, name: row.name }]));
+  return { ingredients, recipes, qualityMarks };
 }
