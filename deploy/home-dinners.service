@@ -1,0 +1,18 @@
+# Runs a source checkout of the planner as a systemd user service, as an alternative to Docker.
+# Edit the folder and addresses, then follow "Run from source" in README.md.
+[Unit]
+Description=Home Dinners planner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=%h/home-dinners
+# This computer, plus its home network address for the rest of the household.
+Environment=HOME_COOKING_HOST=127.0.0.1,192.168.1.50
+Environment=HOME_COOKING_PORT=3005
+ExecStart=/usr/bin/env node server.mjs
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

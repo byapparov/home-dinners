@@ -1,0 +1,319 @@
+{
+  "storefront": "ocado",
+  "observedAt": "2026-11-28T20:40:00Z",
+  "source": "retailer_session",
+  "note": "Products in the 30 Nov–6 Dec 2026 trolley, read from their Ocado product pages while signed in. Prices exclude trolley-level savings.",
+  "products": [
+    {
+      "sku": "518091011",
+      "name": "M&S Whole Cucumber",
+      "brand": "M&S",
+      "url": "https://www.ocado.com/products/m-s-whole-cucumber/518091011",
+      "pack": {
+        "amount": 1,
+        "unit": "each"
+      },
+      "pricePence": 100,
+      "life": "5d+",
+      "ingredient": "cucumber",
+      "usablePerPack": 1
+    },
+    {
+      "sku": "517974011",
+      "name": "M&S Spring Onions",
+      "brand": "M&S",
+      "url": "https://www.ocado.com/products/m-s-spring-onions/517974011",
+      "pack": {
+        "amount": 1,
+        "unit": "each"
+      },
+      "pricePence": 70,
+      "life": "2d+",
+      "ingredient": "springOnions",
+      "usablePerPack": 100,
+      "note": "Sold as one bunch with no stated weight; 100 g assumed from the 100 g M&S organic bunch."
+    },
+    {
+      "sku": "634194011",
+      "name": "Ocado Cherry Tomatoes",
+      "brand": "Ocado",
+      "url": "https://www.ocado.com/products/ocado-cherry-tomatoes/634194011",
+      "pack": {
+        "amount": 300,
+        "unit": "g"
+      },
+      "pricePence": 100,
+      "life": "3d+",
+      "ingredient": "tomatoes",
+      "usablePerPack": 300
+    },
+    {
+      "sku": "349669011",
+      "name": "Tofoo & Co. Naked Organic Extra Firm Tofu",
+      "brand": "Tofoo & Co.",
+      "url": "https://www.ocado.com/products/tofoo-co-naked-organic-extra-firm-tofu/349669011",
+      "pack": {
+        "amount": 280,
+        "unit": "g"
+      },
+      "pricePence": 250,
+      "life": "2w+",
+      "ingredient": "tofu",
+      "usablePerPack": 280
+    },
+    {
+      "sku": "543054011",
+      "name": "Ocado Lemons Twin Pack",
+      "brand": "Ocado",
+      "url": "https://www.ocado.com/products/ocado-lemons-twin-pack/543054011",
+      "pack": {
+        "amount": 2,
+        "unit": "each"
+      },
+      "pricePence": 75,
+      "life": "4d+",
+      "ingredient": "lemon",
+      "usablePerPack": 2
+    },
+    {
+      "sku": "519532011",
+      "name": "M&S Greek Style Live Yogurts",
+      "brand": "M&S",
+      "url": "https://www.ocado.com/products/m-s-greek-style-live-yogurts/519532011",
+      "pack": {
+        "amount": 500,
+        "unit": "g"
+      },
+      "pricePence": 180,
+      "life": "1w+",
+      "ingredient": "yoghurt",
+      "usablePerPack": 500,
+      "note": "Four 125 g pots."
+    },
+    {
+      "sku": "65453011",
+      "name": "Ocado Red Onions",
+      "brand": "Ocado",
+      "url": "https://www.ocado.com/products/ocado-red-onions/65453011",
+      "pack": {
+        "amount": 3,
+        "unit": "each"
+      },
+      "pricePence": 105,
+      "life": "1w+",
+      "ingredient": "onion",
+      "usablePerPack": 3
+    },
+    {
+      "sku": "94679011",
+      "name": "Ocado British Baby Potatoes",
+      "brand": "Ocado",
+      "url": "https://www.ocado.com/products/ocado-british-baby-potatoes/94679011",
+      "pack": {
+        "amount": 1000,
+        "unit": "g"
+      },
+      "pricePence": 109,
+      "life": "3d+",
+      "ingredient": "babyPotato",
+      "usablePerPack": 1000
+    },
+    {
+      "sku": "595853011",
+      "name": "M&S Green Beans",
+      "brand": "M&S",
+      "url": "https://www.ocado.com/products/m-s-green-beans/595853011",
+      "pack": {
+        "amount": 200,
+        "unit": "g"
+      },
+      "pricePence": 80,
+      "life": "3d+",
+      "ingredient": "greenBeans",
+      "usablePerPack": 200
+    },
+    {
+      "sku": "59106011",
+      "name": "Ocado Broccoli",
+      "brand": "Ocado",
+      "url": "https://www.ocado.com/products/ocado-broccoli/59106011",
+      "pack": {
+        "amount": 375,
+        "unit": "g"
+      },
+      "pricePence": 90,
+      "life": "3d+",
+      "ingredient": "broccoli",
+      "usablePerPack": 375
+    },
+    {
+      "sku": "78319011",
+      "name": "Ocado 2 Salmon Skin On Mid/Tail Fillets",
+      "brand": "Ocado",
+      "url": "https://www.ocado.com/products/ocado-2-salmon-skin-on-mid-tail-fillets/78319011",
+      "pack": {
+        "amount": 240,
+        "unit": "g"
+      },
+      "pricePence": 455,
+      "life": "4d+",
+      "ingredient": "salmon",
+      "usablePerPack": 240
+    },
+    {
+      "sku": "576234011",
+      "name": "Ocado British Pork Belly Slices",
+      "brand": "Ocado",
+      "url": "https://www.ocado.com/products/ocado-british-pork-belly-slices/576234011",
+      "pack": {
+        "amount": 500,
+        "unit": "g"
+      },
+      "pricePence": 465,
+      "life": "4d+",
+      "ingredient": "porkBelly",
+      "usablePerPack": 500
+    },
+    {
+      "sku": "57453011",
+      "name": "Ocado British Chicken Breast Fillets",
+      "brand": "Ocado",
+      "url": "https://www.ocado.com/products/ocado-british-chicken-breast-fillets/57453011",
+      "pack": {
+        "amount": 650,
+        "unit": "g"
+      },
+      "pricePence": 495,
+      "life": "4d+",
+      "ingredient": "chicken",
+      "usablePerPack": 650
+    },
+    {
+      "sku": "510734011",
+      "name": "M&S Wholemeal Pittas",
+      "brand": "M&S",
+      "url": "https://www.ocado.com/products/m-s-wholemeal-pittas/510734011",
+      "pack": {
+        "amount": 6,
+        "unit": "each"
+      },
+      "pricePence": 75,
+      "life": "3d+",
+      "ingredient": "pitta",
+      "usablePerPack": 6
+    },
+    {
+      "sku": "675685011",
+      "name": "Korean Gochugaru Red Pepper Powder",
+      "brand": null,
+      "url": "https://www.ocado.com/products/korean-gochugaru-red-pepper-powder/675685011",
+      "pack": {
+        "amount": 227,
+        "unit": "g"
+      },
+      "pricePence": 310,
+      "life": "2m+",
+      "ingredient": "gochugaru",
+      "usablePerPack": 227
+    },
+    {
+      "sku": "675678011",
+      "name": "Sempio Gochujang Korean Chili Paste Gluten-Free",
+      "brand": "Sempio",
+      "url": "https://www.ocado.com/products/sempio-gochujang-korean-chili-paste-gluten-free/675678011",
+      "pack": {
+        "amount": 250,
+        "unit": "g"
+      },
+      "pricePence": 235,
+      "life": "2m+",
+      "ingredient": "gochujang",
+      "usablePerPack": 250
+    },
+    {
+      "sku": "577066011",
+      "name": "Vadasz Raw Kimchi",
+      "brand": "Vadasz",
+      "url": "https://www.ocado.com/products/vadasz-raw-kimchi/577066011",
+      "pack": {
+        "amount": 400,
+        "unit": "g"
+      },
+      "pricePence": 475,
+      "life": "1w+",
+      "ingredient": "kimchi",
+      "usablePerPack": 400
+    },
+    {
+      "sku": "11170011",
+      "name": "Tate & Lyle Fairtrade Granulated Sugar",
+      "brand": "Tate & Lyle",
+      "url": "https://www.ocado.com/products/tate-lyle-fairtrade-granulated-sugar/11170011",
+      "pack": {
+        "amount": 500,
+        "unit": "g"
+      },
+      "pricePence": 95,
+      "life": null,
+      "ingredient": "sugar",
+      "usablePerPack": 500
+    },
+    {
+      "sku": "458990011",
+      "name": "Ocado Green Lentils in Water",
+      "brand": "Ocado",
+      "url": "https://www.ocado.com/products/ocado-green-lentils-in-water/458990011",
+      "pack": {
+        "amount": 400,
+        "unit": "g"
+      },
+      "pricePence": 47,
+      "life": null,
+      "ingredient": "greenLentils",
+      "usablePerPack": 1,
+      "note": "One 400 g tin."
+    },
+    {
+      "sku": "505991011",
+      "name": "M&S Toasted Sesame Oil",
+      "brand": "M&S",
+      "url": "https://www.ocado.com/products/m-s-toasted-sesame-oil/505991011",
+      "pack": {
+        "amount": 250,
+        "unit": "ml"
+      },
+      "pricePence": 275,
+      "life": null,
+      "ingredient": "sesameOil",
+      "usablePerPack": 250
+    },
+    {
+      "sku": "614814011",
+      "name": "Tilda Everyday Long Grain Rice",
+      "brand": "Tilda",
+      "url": "https://www.ocado.com/products/tilda-everyday-long-grain-rice/614814011",
+      "pack": {
+        "amount": 500,
+        "unit": "g"
+      },
+      "pricePence": 100,
+      "life": null,
+      "ingredient": "whiteRice",
+      "usablePerPack": 500
+    },
+    {
+      "sku": "408234011",
+      "name": "Yutaka Sushi Rice",
+      "brand": "Yutaka",
+      "url": "https://www.ocado.com/products/yutaka-sushi-rice/408234011",
+      "pack": {
+        "amount": 500,
+        "unit": "g"
+      },
+      "pricePence": 220,
+      "life": null,
+      "ingredient": "shortRice",
+      "usablePerPack": 500
+    }
+  ]
+}

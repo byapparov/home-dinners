@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143c34">
+  <title>Home Dinners — Weekly meal planner</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.mjs" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a href="#menu" class="brand"><span class="brand-mark" aria-hidden="true"></span>Home Dinners</a>
+      <nav aria-label="Planner">
+        <a href="#menu" data-nav="menu">Weekly menu</a>
+        <a href="#pantry" data-nav="pantry">Pantry</a>
+        <a href="#basket-1" data-nav="basket">Baskets</a>
+      </nav>
+      <span class="header-household"><span aria-hidden="true"></span> Cooking for 4</span>
+    </div>
+  </header>
+  <main id="main" class="shell" tabindex="-1"></main>
+  <footer class="shell site-footer">
+    <span>Home Dinners</span>
+    <a href="https://www.mindfulchef.com/blog/4-week-family-meal-plan" target="_blank" rel="noopener noreferrer">Family meal inspiration ↗</a>
+  </footer>
+  <dialog id="detail" aria-labelledby="detail-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
