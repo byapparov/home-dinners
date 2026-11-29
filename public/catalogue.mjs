@@ -8,9 +8,27 @@ export const retailers = {
 const chickenOcado = 'https://www.ocado.com/products/m-s-british-chicken-breast-fillets/682966011';
 const chickenTesco = 'https://www.tesco.com/shop/en-GB/products/294007923';
 
+// The fixed list of quality marks, in display order. See GLOSSARY.md for the kinds.
+export const qualityMarks = {
+  ms: { kind: 'range', name: 'M&S' },
+  'tesco-finest': { kind: 'range', name: 'Tesco Finest' },
+  organic: { kind: 'certification', name: 'Organic' },
+  fairtrade: { kind: 'certification', name: 'Fairtrade' },
+  msc: { kind: 'certification', name: 'MSC certified' },
+  'free-range': { kind: 'welfare', name: 'Free range' },
+  'rspca-assured': { kind: 'welfare', name: 'RSPCA Assured' },
+  'outdoor-bred': { kind: 'welfare', name: 'Outdoor bred' },
+  british: { kind: 'origin', name: 'British' },
+  vegan: { kind: 'dietary', name: 'Vegan' },
+  vegetarian: { kind: 'dietary', name: 'Vegetarian' },
+  'gluten-free': { kind: 'dietary', name: 'Gluten free' },
+};
+
+export const markKinds = { range: 'Range', certification: 'Certification', welfare: 'Animal welfare', origin: 'Origin', dietary: 'Dietary' };
+
 function item(name, unit, aisle, carry, ocado, tesco) {
-  const offers = (packs, retailer) => packs.map(([size, price, title = name, url, premium = false], index) => ({
-    id: `${retailer}-${index}`, title, size, price, url: url ?? searchUrl(retailer, title), premium,
+  const offers = (packs, retailer) => packs.map(([size, price, title = name, url, marks = []], index) => ({
+    id: `${retailer}-${index}`, title, size, price, url: url ?? searchUrl(retailer, title), marks,
   }));
   return { name, unit, aisle, carry, offers: { ocado: offers(ocado, 'ocado'), tesco: offers(tesco, 'tesco') } };
 }
@@ -23,10 +41,10 @@ export function searchUrl(retailer, itemName) {
 
 // Illustrative shelf packs and prices in pence. Review live pack sizes and prices with the retailer.
 export const ingredients = {
-  chicken: item('Chicken breast', 'g', 'Meat & fish', false, [[650, 490, 'Ocado British chicken breast'], [650, 900, 'M&S British chicken breast', chickenOcado, true]], [[350, 267, 'Tesco British chicken breast'], [650, 495, 'Tesco British chicken breast', chickenTesco]]),
-  thighs: item('Boneless chicken thighs', 'g', 'Meat & fish', false, [[600, 495], [600, 690, 'M&S British boneless chicken thighs', null, true]], [[600, 440]]),
-  salmon: item('Salmon fillets', 'g', 'Meat & fish', false, [[240, 480], [500, 920], [480, 1080, 'M&S salmon fillets', null, true]], [[240, 445], [500, 860]]),
-  cod: item('Cod fillets', 'g', 'Meat & fish', false, [[250, 490], [500, 945], [500, 1000, 'M&S cod fillets', null, true]], [[260, 475], [500, 900]]),
+  chicken: item('Chicken breast', 'g', 'Meat & fish', false, [[650, 490, 'Ocado British chicken breast', null, ['british']], [650, 900, 'M&S British chicken breast', chickenOcado, ['ms', 'british']]], [[350, 267, 'Tesco British chicken breast', null, ['british']], [650, 495, 'Tesco British chicken breast', chickenTesco, ['british']]]),
+  thighs: item('Boneless chicken thighs', 'g', 'Meat & fish', false, [[600, 495], [600, 690, 'M&S British boneless chicken thighs', null, ['ms', 'british']]], [[600, 440]]),
+  salmon: item('Salmon fillets', 'g', 'Meat & fish', false, [[240, 480], [500, 920], [480, 1080, 'M&S salmon fillets', null, ['ms']]], [[240, 445], [500, 860]]),
+  cod: item('Cod fillets', 'g', 'Meat & fish', false, [[250, 490], [500, 945], [500, 1000, 'M&S cod fillets', null, ['ms']]], [[260, 475], [500, 900]]),
   lemon: item('Lemon', 'each', 'Fruit & veg', true, [[1, 40], [4, 130]], [[1, 35], [4, 120]]),
   broccoli: item('Broccoli', 'g', 'Fruit & veg', false, [[350, 115], [500, 165]], [[375, 95], [500, 140]]),
   peppers: item('Red pepper', 'each', 'Fruit & veg', false, [[1, 65], [3, 175]], [[1, 60], [3, 165]]),
@@ -311,6 +329,10 @@ export function useCatalogue(next) {
   if (!complete) return false;
   for (const code of Object.keys(ingredients)) delete ingredients[code];
   Object.assign(ingredients, next.ingredients);
+  if (next.qualityMarks && typeof next.qualityMarks === 'object') {
+    for (const code of Object.keys(qualityMarks)) delete qualityMarks[code];
+    Object.assign(qualityMarks, next.qualityMarks);
+  }
   recipes.splice(0, recipes.length, ...next.recipes);
   return true;
 }

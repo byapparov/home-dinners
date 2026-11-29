@@ -5,7 +5,10 @@
 // { "storefront": "ocado", "observedAt": "2026-11-28T20:40:00Z", "source": "retailer_session",
 //   "products": [{ "sku": "57453011", "name": "...", "brand": "Ocado", "url": "https://...",
 //     "pack": { "amount": 650, "unit": "g" }, "pricePence": 495, "life": "4d+",
-//     "ingredient": "chicken", "usablePerPack": 650, "note": "optional, not stored" }] }
+//     "marks": ["british"], "ingredient": "chicken", "usablePerPack": 650, "note": "optional, not stored" }] }
+//
+// "marks" lists the product's quality marks by code (see qualityMarks in public/catalogue.mjs). Give
+// only marks the retailer states for the product. M&S-branded products also get the "ms" range mark.
 
 const lifeUnits = { d: 1, w: 7, m: 30, y: 365 };
 const sources = ['retailer_listing', 'retailer_session', 'retailer_feed', 'manual'];
@@ -14,6 +17,13 @@ const units = ['g', 'ml', 'each'];
 export function lifeDays(label) {
   const match = /^([1-9][0-9]*)([dwmy])\+?$/.exec(label ?? '');
   return match ? Number(match[1]) * lifeUnits[match[2]] : null;
+}
+
+// The marks a file gives, plus the range mark that follows from the brand.
+export function productMarks(product) {
+  const marks = new Set(product.marks ?? []);
+  if (product.brand === 'M&S') marks.add('ms');
+  return [...marks];
 }
 
 const positive = value => typeof value === 'number' && Number.isFinite(value) && value > 0;
@@ -35,6 +45,9 @@ export function importProblems(file) {
     }
     if (product?.life != null && lifeDays(product.life) === null) problems.push(`${label}: life must look like 4d+, 1w+ or 2m+`);
     if (product?.ingredient != null && !positive(product?.usablePerPack)) problems.push(`${label}: usablePerPack is needed with an ingredient`);
+    if (product?.marks != null && !(Array.isArray(product.marks) && product.marks.every(mark => typeof mark === 'string'))) {
+      problems.push(`${label}: marks must be a list of mark codes`);
+    }
   }
   return problems;
 }
@@ -43,20 +56,27 @@ export async function importProducts(client, file) {
   const problems = importProblems(file);
   if (problems.length) throw new Error(`The import file is not valid:\n- ${problems.join('\n- ')}`);
   const summary = { products: 0, observations: 0, links: 0 };
+  const known = new Set((await client.query('SELECT code FROM home_cooking.quality_marks')).rows.map(row => row.code));
   for (const product of file.products) {
+    const marks = productMarks(product);
+    const unknown = marks.filter(mark => !known.has(mark));
+    if (unknown.length) throw new Error(`${product.name}: unknown quality mark ${unknown.join(', ')}. Run npm run db:seed to load the list.`);
     if (product.ingredient != null) {
       const known = await client.query('SELECT unit FROM home_cooking.ingredients WHERE code = $1', [product.ingredient]);
       if (!known.rowCount) throw new Error(`${product.name}: ingredient ${product.ingredient} is not in the catalogue`);
     }
     await client.query(`
-      INSERT INTO home_cooking.products (storefront_code, sku, name, brand, pack_amount, pack_unit, quality_tags, product_url)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      INSERT INTO home_cooking.products (storefront_code, sku, name, brand, pack_amount, pack_unit, product_url)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       ON CONFLICT (storefront_code, sku) DO UPDATE SET name = excluded.name, brand = excluded.brand,
-        pack_amount = excluded.pack_amount, pack_unit = excluded.pack_unit, quality_tags = excluded.quality_tags,
-        product_url = excluded.product_url`,
-    // The planner's "prefer M&S" choice uses the premium tag.
-    [file.storefront, product.sku, product.name, product.brand ?? null, product.pack.amount, product.pack.unit,
-      product.brand === 'M&S' ? ['premium'] : [], product.url]);
+        pack_amount = excluded.pack_amount, pack_unit = excluded.pack_unit, product_url = excluded.product_url`,
+    [file.storefront, product.sku, product.name, product.brand ?? null, product.pack.amount, product.pack.unit, product.url]);
+    // The file describes the product as it is now, so its marks replace any earlier ones.
+    await client.query('DELETE FROM home_cooking.product_quality_marks WHERE storefront_code = $1 AND sku = $2 AND NOT (mark_code = ANY($3))',
+      [file.storefront, product.sku, marks]);
+    await client.query(`
+      INSERT INTO home_cooking.product_quality_marks (storefront_code, sku, mark_code)
+      SELECT $1, $2, unnest($3::text[]) ON CONFLICT DO NOTHING`, [file.storefront, product.sku, marks]);
     summary.products += 1;
 
     const recorded = await client.query(`

@@ -1,6 +1,6 @@
-import { examplePantry, ingredients, recipes, retailers, useCatalogue } from './catalogue.mjs';
+import { examplePantry, ingredients, markKinds, qualityMarks, recipes, retailers, useCatalogue } from './catalogue.mjs';
 import { recipeCountries } from './classics.mjs';
-import { addDays, basketList, dateLabel, extraLink, findRecipe, isWeekStart, makePlan, menuFor, newWeek, pounds, quantity, startingWeek, transferItems, weekdays } from './planner.mjs';
+import { addDays, basketList, dateLabel, defaultMarkPreferences, extraLink, findRecipe, isWeekStart, makePlan, menuFor, newWeek, pounds, quantity, startingWeek, transferItems, wantedMarks, weekdays } from './planner.mjs';
 
 // Prefer the catalogue from the planner's database; the bundled one covers an unavailable database.
 try {
@@ -30,7 +30,21 @@ const data = {
   weeks: saved.weeks ?? {},
   pantry: saved.pantry ?? { ...examplePantry },
   exampleIds: saved.exampleIds ?? Object.keys(examplePantry).filter(id => !saved.pantry || (saved.example && saved.pantry[id] === examplePantry[id])),
+  markPreferences: saved.markPreferences,
 };
+
+// The household's quality preferences; plans saved before quality marks use the default.
+function preferences() {
+  return data.markPreferences ?? defaultMarkPreferences;
+}
+
+function planFor(plan, alternative) {
+  return makePlan(plan, data.pantry, alternative, preferences());
+}
+
+function markNames(marks) {
+  return Object.keys(qualityMarks).filter(mark => marks.includes(mark)).map(mark => qualityMarks[mark].name);
+}
 
 // The household copy lives on the computer that serves the planner. This browser keeps a cached copy
 // and its own selected week, so it still works if the server cannot be reached.
@@ -42,12 +56,12 @@ function cache() {
 }
 
 function sharedState() {
-  return { weeks: data.weeks, pantry: data.pantry, exampleIds: data.exampleIds };
+  return { weeks: data.weeks, pantry: data.pantry, exampleIds: data.exampleIds, markPreferences: data.markPreferences };
 }
 
 function adopt({ version, state }) {
   household.version = version;
-  Object.assign(data, { weeks: state.weeks, pantry: state.pantry, exampleIds: state.exampleIds });
+  Object.assign(data, { weeks: state.weeks, pantry: state.pantry, exampleIds: state.exampleIds, markPreferences: state.markPreferences });
   cache();
 }
 
@@ -229,6 +243,45 @@ function menuPage(plan, calculated) {
   </div>`;
 }
 
+function markChoices(name, chosen) {
+  const kinds = Object.entries(markKinds).map(([kind, label]) => {
+    const marks = Object.entries(qualityMarks).filter(([, mark]) => mark.kind === kind);
+    return marks.length ? `<div class="mark-group"><span class="mark-kind">${label}</span>${marks.map(([code, mark]) => `<label class="mark-choice"><input type="checkbox" name="${name}" value="${code}" ${chosen.includes(code) ? 'checked' : ''}> ${escape(mark.name)}</label>`).join('')}</div>` : '';
+  });
+  return kinds.join('');
+}
+
+function preferenceSummary() {
+  const names = markNames(wantedMarks(preferences(), '*'));
+  return `<p class="preference-note">${names.length ? `Prefers ${escape(names.join(', '))}.` : 'No marks chosen yet.'} <a href="#pantry">Change in Pantry</a></p>`;
+}
+
+function preferencesPanel(names) {
+  const own = Object.keys(preferences()).filter(id => id !== '*' && ingredients[id])
+    .sort((a, b) => ingredients[a].name.localeCompare(ingredients[b].name));
+  return `<section class="panel preferences" aria-labelledby="preferences-title">
+      <header class="panel-header"><div><h2 id="preferences-title">Quality preferences</h2><p class="muted">When a week uses quality preferences, packs with these marks are chosen first. If a shop has none, the cheapest pack is used.</p></div></header>
+      <fieldset class="mark-set" id="all-marks"><legend>All ingredients</legend>${markChoices('all-mark', wantedMarks(preferences(), '*'))}</fieldset>
+      <form id="preference-form" class="mark-set">
+        <div class="form-field"><label for="preference-item">For one ingredient instead</label><select id="preference-item" required><option value="" disabled selected>Choose an ingredient</option>${names.map(([id, ingredient]) => `<option value="${id}">${escape(ingredient.name)}</option>`).join('')}</select></div>
+        <fieldset><legend class="sr-only">Marks for this ingredient</legend>${markChoices('item-mark', [])}</fieldset>
+        <button type="submit" class="button secondary">Save for this ingredient</button>
+      </form>
+      ${own.length ? `<ul class="lined-list">${own.map(id => `<li><span><strong>${escape(ingredients[id].name)}</strong><small>${escape(markNames(preferences()[id]).join(', ') || 'No preference')}</small></span><button class="text-button" data-edit-preference="${id}" type="button">Edit<span class="sr-only"> ${escape(ingredients[id].name)}</span></button><button class="text-button subtle" data-remove-preference="${id}" type="button">Remove<span class="sr-only"> ${escape(ingredients[id].name)}</span></button></li>`).join('')}</ul>` : ''}
+    </section>`;
+}
+
+// Starts the household's own preferences from the default the first time someone changes them.
+function ownPreferences() {
+  data.markPreferences ??= { '*': [...defaultMarkPreferences['*']] };
+  return data.markPreferences;
+}
+
+function showPreference(id) {
+  const chosen = preferences()[id] ?? [];
+  for (const box of document.querySelectorAll('input[name="item-mark"]')) box.checked = chosen.includes(box.value);
+}
+
 function pantryPage(calculated) {
   const names = Object.entries(ingredients).sort((a, b) => a[1].name.localeCompare(b[1].name));
   const stocks = names.filter(([id]) => data.pantry[id] > 0);
@@ -249,11 +302,12 @@ function pantryPage(calculated) {
       <h2 id="leftovers-title">Projected leftovers</h2><p class="muted">After the week of ${weekRange()}. Check what’s actually left before you update the pantry.</p>
       ${leftovers.length ? `<ul class="lined-list">${leftovers.map(([id, ingredient]) => `<li><span>${escape(ingredient.name)}</span><strong>${quantity(calculated.remaining[id], ingredient.unit)}</strong></li>`).join('')}</ul>` : '<p class="empty">There are no projected cupboard or hardy produce leftovers.</p>'}
     </aside>
+    ${preferencesPanel(names)}
   </div>`;
 }
 
 function retailerChoice(plan, index, key) {
-  const comparison = makePlan(plan, data.pantry, { [index]: key }).orders[index];
+  const comparison = planFor(plan, { [index]: key }).orders[index];
   const selected = plan.shops[index] === key;
   const note = comparison.minimumGap ? `${pounds(comparison.minimumGap)} short of minimum` : 'Estimated with fees';
   return `<label class="retailer-choice${selected ? ' selected' : ''}">
@@ -269,7 +323,7 @@ function basketLine(line) {
   const packSize = item.unit === 'each'
     ? (pack.size === 1 ? `${pack.count} ${pack.count === 1 ? 'item' : 'items'}` : `${pack.count} × ${pack.size}-pack`)
     : `${pack.count} × ${quantity(pack.size, item.unit)}`;
-  const description = [pack.title !== item.name ? pack.title : '', packSize, pack.life ? `Life ${pack.life}` : '',
+  const description = [pack.title !== item.name ? pack.title : '', ...markNames(pack.marks ?? []), packSize, pack.life ? `Life ${pack.life}` : '',
     fromStock ? `${quantity(fromStock, item.unit)} already covered` : '',
     pack.surplus ? `${quantity(pack.surplus, item.unit)} spare` : ''].filter(Boolean).join(' · ');
   return `<li class="basket-line"><span><strong>${escape(item.name)}</strong><small>${escape(description)}</small></span>
@@ -299,7 +353,7 @@ function basketPage(plan, calculated, index) {
     <aside class="overview basket-review" aria-labelledby="review-title">
       <div class="shop-box"><h2 id="review-title">Choose a retailer</h2>
         <fieldset class="retailer-choices"><legend class="sr-only">Retailer for this delivery</legend>${Object.keys(retailers).map(key => retailerChoice(plan, index, key)).join('')}</fieldset>
-        <label class="preference"><input type="checkbox" id="prefer-marks" ${plan.preferMarks ? 'checked' : ''}> Prefer M&amp;S proteins at Ocado</label>
+        <label class="preference"><input type="checkbox" id="prefer-marks" ${plan.preferMarks ? 'checked' : ''}> Use quality preferences</label>${preferenceSummary()}
         <dl class="costs"><div><dt>Groceries</dt><dd>${pounds(basket.subtotal)}</dd></div>
           <div><dt><label for="slot-fee">Estimated slot fee</label></dt><dd>${basket.hasItems ? `<form class="fee-field" id="slot-form"><span aria-hidden="true">£</span> <input id="slot-fee" type="number" min="0" max="30" step="0.01" value="${(plan.fees[index][basket.retailer] / 100).toFixed(2)}" required><button type="submit" class="text-button">Apply</button></form>` : pounds(0)}</dd></div>
           ${basket.smallFee ? `<div><dt>Small-order fee</dt><dd>${pounds(basket.smallFee)}</dd></div>` : ''}
@@ -319,7 +373,7 @@ function basketPage(plan, calculated, index) {
 function render(focusSelector) {
   const { page, index } = where();
   const plan = activePlan();
-  const calculated = makePlan(plan, data.pantry);
+  const calculated = planFor(plan);
   for (const item of document.querySelectorAll('[data-nav]')) {
     if (item.dataset.nav === page) item.setAttribute('aria-current', 'page');
     else item.removeAttribute('aria-current');
@@ -460,6 +514,16 @@ main.addEventListener('click', event => {
     updatePantryInput();
     return document.querySelector('#pantry-amount').focus();
   }
+  if (info.editPreference) {
+    document.querySelector('#preference-item').value = info.editPreference;
+    showPreference(info.editPreference);
+    return document.querySelector('#preference-item').focus();
+  }
+  if (info.removePreference) {
+    delete ownPreferences()[info.removePreference];
+    changeAndRender('#preference-item');
+    return announce('This ingredient now follows the preferences for all ingredients.');
+  }
   if (info.removeStock) {
     delete data.pantry[info.removeStock];
     data.exampleIds = data.exampleIds.filter(id => id !== info.removeStock);
@@ -484,7 +548,7 @@ main.addEventListener('click', event => {
     return announce('Example quantities cleared.');
   }
   if (info.action === 'copy' || info.action === 'transfer') {
-    const basket = makePlan(plan, data.pantry).orders[index];
+    const basket = planFor(plan).orders[index];
     if (info.action === 'copy') return copyBasket(basket);
     return createReviewLink(button, basket);
   }
@@ -495,6 +559,12 @@ main.addEventListener('change', event => {
   const plan = activePlan();
   const { index } = where();
   if (field.id === 'pantry-item') return updatePantryInput();
+  if (field.id === 'preference-item') return showPreference(field.value);
+  if (field.name === 'all-mark') {
+    ownPreferences()['*'] = [...document.querySelectorAll('input[name="all-mark"]:checked')].map(box => box.value);
+    changeAndRender(`input[name="all-mark"][value="${field.value}"]`);
+    return announce('Quality preferences saved.');
+  }
   if (field.dataset.day !== undefined) {
     plan.days[Number(field.dataset.day)] = Number(field.value);
     return changeAndRender(`[data-day="${field.dataset.day}"]`);
@@ -517,6 +587,12 @@ main.addEventListener('submit', event => {
     data.exampleIds = data.exampleIds.filter(exampleId => exampleId !== id);
     changeAndRender('#pantry-item');
     return announce('Pantry quantity saved.');
+  }
+  if (event.target.id === 'preference-form') {
+    const id = document.querySelector('#preference-item').value;
+    ownPreferences()[id] = [...document.querySelectorAll('input[name="item-mark"]:checked')].map(box => box.value);
+    changeAndRender('#preference-item');
+    return announce(`Quality preferences saved for ${ingredients[id].name}.`);
   }
   if (event.target.id === 'extra-form') {
     const { index } = where();

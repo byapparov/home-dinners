@@ -43,4 +43,13 @@ SELECT EXISTS (
     \ir migrations/004_household_state.sql
     INSERT INTO home_cooking.schema_migrations (version) VALUES ('004_household_state');
 \endif
+
+SELECT EXISTS (
+    SELECT FROM home_cooking.schema_migrations WHERE version = '005_quality_marks'
+) AS applied \gset
+\if :applied
+\else
+    \ir migrations/005_quality_marks.sql
+    INSERT INTO home_cooking.schema_migrations (version) VALUES ('005_quality_marks');
+\endif
 COMMIT;
