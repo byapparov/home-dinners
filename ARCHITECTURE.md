@@ -52,11 +52,11 @@ The design follows from these limits:
 
 There are three kinds of data, each with its own rules.
 
-**1. Catalogue (reference data).** Retailers, storefronts, ingredients, recipes, products and the links between ingredients and products. The built-in catalogue in `public/` is the source for `npm run db:seed`, which upserts it into Postgres. `GET /api/catalogue` reads it back in the page shape (`db/catalogue.mjs` `readCatalogue`). When that request fails, the page uses the built-in catalogue as it is.
+**1. Catalogue (reference data).** Retailers, storefronts, ingredients, recipes, products, the links between ingredients and products, and the quality marks with the marks each product carries. The built-in catalogue in `public/` is the source for `npm run db:seed`, which upserts it into Postgres. `GET /api/catalogue` reads it back in the page shape (`db/catalogue.mjs` `readCatalogue`). When that request fails, the page uses the built-in catalogue as it is.
 
 **2. Observations (facts seen over time).** `product_observations` records what a retailer showed at a moment: price, availability, offers and shelf life. Observations are only ever added. Current values come from the `latest_product_observations` view. Packs with prices observed on a retailer's own site replace that retailer's example packs for the same ingredient. Example packs remain only where nothing has been observed.
 
-**3. Household state (the shared plan).** The weekly plans, the pantry and which pantry rows are still examples. These are kept as one JSON document in the single row of `household_state`, with a version number.
+**3. Household state (the shared plan).** The weekly plans, the pantry, which pantry rows are still examples, and the household's quality preferences. These are kept as one JSON document in the single row of `household_state`, with a version number.
 
 - A save sends the version it started from. The server updates the row only if that version is still current (optimistic concurrency).
 - A stale save gets `409` and the current copy, which the browser adopts. A database failure gets `503`.
@@ -72,7 +72,7 @@ The schema also defines normalised planning tables (`weekly_plans`, `delivery_sl
 1. A week holds four dinners and two deliveries. Dinners 1–2 come with the first delivery and dinners 3–4 with the second.
 2. For each delivery, the ingredients its dinners need are added up.
 3. Each need is met first from the pantry, then from food carried over from the earlier delivery, and only then by buying packs.
-4. Pack choice is made per retailer. When *prefer M&S* is on, premium packs are preferred if any exist. Otherwise the cheapest option wins. For short-lived food, spare food counts at half its unit price, and a tie goes to the option with less waste.
+4. Pack choice is made per retailer. When the week's *use quality preferences* setting is on, the packs carrying the most of the marks preferred for that ingredient are kept, if any carry at least one. A preference is never a requirement: when no pack carries a preferred mark, every pack stays in the running. The cheapest remaining option then wins. For short-lived food, spare food counts at half its unit price, and a tie goes to the option with less waste.
 5. Spare food from a pack is carried to the next delivery only for ingredients that keep.
 6. Totals add the delivery fee, the minimum-order gap and the small-order fee from the retailer's rules.
 
@@ -98,7 +98,8 @@ Each decision states what we do and why. Changing one is an architecture change.
 
    Exposing the planner beyond the home network needs a new decision first.
 10. **Internal names stay `home_cooking`.** The database, schema, environment variables, localStorage key and lock keys keep the original name, so existing installs and saved plans keep working.
-11. **Two ways to run.** Docker Compose for households, and a systemd user service from a source checkout for development. Both use the same server and migrations.
+11. **Quality marks are a fixed list with explicit kinds.** Products carry marks from `quality_marks`, never free text. Marks are given explicitly in import files and in the built-in catalogue. The only rule applied automatically is brand to range (M&S → `ms`). Marks are not guessed from product names. What the household wants is household data (`markPreferences`), not catalogue data. Preferences rank packs and never exclude them.
+12. **Two ways to run.** Docker Compose for households, and a systemd user service from a source checkout for development. Both use the same server and migrations.
 
 ## Changing this document
 
