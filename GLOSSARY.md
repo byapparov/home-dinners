@@ -30,7 +30,7 @@ Each entry gives the term, its meaning, and where it appears in code (`page shap
 
 **Shop (retailer for a delivery).** The retailer chosen for one delivery. `plan.shops`.
 
-**Prefer M&S.** A week setting that prefers premium packs (currently M&S) when the retailer has them for an ingredient. `plan.preferMarks`.
+**Use quality preferences.** A week setting. When it is on, pack choice applies the household's quality preferences. When it is off, the cheapest packs win. The page and code before quality marks called this *Prefer M&S*. `plan.preferMarks`.
 
 ## Food and stock
 
@@ -62,11 +62,17 @@ Each entry gives the term, its meaning, and where it appears in code (`page shap
 
 **SKU.** The storefront's own product identifier, usually taken from the product URL.
 
-**Pack (offer).** A product as the planner sees it for one ingredient: size in the ingredient's unit, price, title, link and whether it is premium. `ingredient.offers[retailer][]` / `ingredient_products` joined to `products`. In the page shape *offer* means a pack. In the database, `product_observations.offers` means retailer promotions. Do not confuse the two.
+**Pack (offer).** A product as the planner sees it for one ingredient: size in the ingredient's unit, price, title, link and its quality marks. `ingredient.offers[retailer][]` / `ingredient_products` joined to `products`. In the page shape *offer* means a pack. In the database, `product_observations.offers` means retailer promotions. Do not confuse the two.
 
 **Usable amount per pack.** How much of the ingredient one pack supplies, which can differ from the label (bones, drained weight). `size` / `usable_amount_per_pack`.
 
-**Premium.** A pack in a better range, currently M&S. `premium` / `'premium' = ANY(quality_tags)`.
+**Quality mark.** A fixed, named claim a product carries, such as *Organic*, *Free range*, *British* or *M&S*. Marks come from one shared list. A product has any number of them, and an import file must name them explicitly. Only the brand-to-range rule (M&S → `ms`) is applied automatically. `offer.marks` / `quality_marks`, `product_quality_marks`.
+
+**Mark kind.** What a mark is about. *Range*: a retailer's own tier, such as M&S or Tesco Finest. *Certification*: an independent scheme, such as Organic, Fairtrade or MSC. *Welfare*: animal welfare, such as Free range or RSPCA Assured. *Origin*: where the food comes from, such as British. *Dietary*: suitability, such as Vegan. `quality_marks.kind`.
+
+**Quality preferences.** The household's wanted marks: one list for all ingredients, plus optional lists for single ingredients that replace it. An empty list for an ingredient means no preference for it. The default is *M&S* for all ingredients, which matches the planner's behaviour before quality marks. `markPreferences` (`'*'` for all ingredients).
+
+**Premium.** The older name for the *M&S* range mark (`ms`). Do not use it in new code.
 
 **Example pack.** A built-in pack with an illustrative price, recorded as a `manual` observation. It is hidden for an ingredient once that storefront has observed packs for it.
 
@@ -104,7 +110,7 @@ Each entry gives the term, its meaning, and where it appears in code (`page shap
 
 **Built-in catalogue.** The catalogue in `public/catalogue.mjs` and `public/classics.mjs`. It seeds the database and is the offline fallback.
 
-**Household state (household plan).** The shared document `{ weeks, pantry, exampleIds }`, stored in `household_state` with a version. Defined by `validState`.
+**Household state (household plan).** The shared document `{ weeks, pantry, exampleIds, markPreferences? }`, stored in `household_state` with a version. Defined by `validState`.
 
 **Version.** The household state's save counter. A save names the version it started from. A mismatch is a *conflict*, and the server answers `409` with the current copy.
 
