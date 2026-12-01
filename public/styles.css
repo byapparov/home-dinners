@@ -171,6 +171,17 @@ small { font-size: .82rem; color: var(--muted); }
 input[type='checkbox'], input[type='radio'] { accent-color: var(--forest); }
 .preference { display: block; font-size: .81rem; color: var(--forest); }
 .preference input { vertical-align: -2px; margin-left: 0; }
+.preference-note { margin: 3px 0 0 20px; font-size: .75rem; color: var(--muted, #5b6b5e); }
+.preferences .mark-set { border: 0; padding: 0; margin: 16px 0 0; display: grid; gap: 8px; }
+.preferences legend, .mark-kind { font-size: .78rem; font-weight: 600; color: var(--forest); }
+.preferences legend { margin-bottom: 4px; }
+.mark-group { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.mark-kind { flex-basis: 100%; font-weight: 500; opacity: .8; }
+.mark-choice { font-size: .85rem; white-space: nowrap; }
+.preferences #preference-form { border-top: 1px solid #d3ddcc; padding-top: 14px; }
+.preferences #preference-form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.preferences #preference-form button { justify-self: start; }
+.preferences .lined-list { margin-top: 12px; }
 .costs { margin: 13px 0 9px; padding-bottom: 4px; border-top: 1px solid #d3ddcc; }
 .costs > div { display: flex; justify-content: space-between; align-items: center; padding-top: 7px; font-size: .9rem; }
 .costs > div.summary-total { margin-top: 9px; border-top: 1px solid #d3ddcc; padding-top: 13px; }

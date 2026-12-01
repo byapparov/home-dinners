@@ -1,4 +1,4 @@
-import { ingredients, recipes, retailers, searchUrl } from './catalogue.mjs';
+import { ingredients, qualityMarks, recipes, retailers, searchUrl } from './catalogue.mjs';
 
 const dayMilliseconds = 86_400_000;
 const rotationStart = '2026-11-30';
@@ -61,10 +61,19 @@ export function pounds(pence) {
   return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP' }).format(pence / 100);
 }
 
-export function packFor(ingredient, retailer, missing, preferMarks) {
-  const choices = ingredient.offers[retailer];
-  const preferred = preferMarks ? choices.filter(pack => pack.premium) : [];
-  return (preferred.length ? preferred : choices).map(pack => {
+// Matches the planner's behaviour before quality marks: prefer the M&S range everywhere.
+export const defaultMarkPreferences = Object.freeze({ '*': Object.freeze(['ms']) });
+
+// The marks wanted for one ingredient: its own list when it has one, otherwise the list for all ingredients.
+export function wantedMarks(preferences, id) {
+  return (preferences?.[id] ?? preferences?.['*'] ?? []).filter(mark => qualityMarks[mark]);
+}
+
+// Keeps the packs carrying the most wanted marks, if any carries one; a preference never rules a pack out.
+export function packFor(ingredient, retailer, missing, wanted = []) {
+  const choices = ingredient.offers[retailer].map(pack => ({ ...pack, matched: wanted.filter(mark => pack.marks?.includes(mark)) }));
+  const most = Math.max(...choices.map(pack => pack.matched.length));
+  return choices.filter(pack => pack.matched.length === most).map(pack => {
     const count = Math.ceil(missing / pack.size);
     const amount = count * pack.size;
     return { ...pack, count, amount, cost: count * pack.price, surplus: amount - missing };
@@ -75,7 +84,7 @@ export function packFor(ingredient, retailer, missing, preferMarks) {
   })[0];
 }
 
-function makeBasket({ mealIds, pantry, carry, retailer, preferMarks, slotFee, extras }) {
+function makeBasket({ mealIds, pantry, carry, retailer, wanted, slotFee, extras }) {
   const demand = {};
   for (const id of mealIds) {
     for (const [key, amount] of Object.entries(findRecipe(id).needs)) {
@@ -97,7 +106,7 @@ function makeBasket({ mealIds, pantry, carry, retailer, preferMarks, slotFee, ex
       covered.push({ id, amount, fromPantry, fromPrevious });
     }
     if (missing) {
-      const pack = packFor(ingredient, retailer, missing, preferMarks);
+      const pack = packFor(ingredient, retailer, missing, wanted(id));
       lines.push({ id, need, missing, pack });
       if (ingredient.carry && pack.surplus) carry[id] = pack.surplus;
     }
@@ -115,12 +124,13 @@ function makeBasket({ mealIds, pantry, carry, retailer, preferMarks, slotFee, ex
   return { retailer, lines, covered, extras, subtotal, minimumGap, deliveryFee, smallFee, total: subtotal + deliveryFee + smallFee, hasItems };
 }
 
-export function makePlan(plan, pantry, alternative = {}) {
+export function makePlan(plan, pantry, alternative = {}, preferences = defaultMarkPreferences) {
   const pantryLeft = { ...pantry };
+  const wanted = plan.preferMarks ? id => wantedMarks(preferences, id) : () => [];
   const carry = {};
   const orders = plan.days.map((_, index) => {
     const retailer = alternative[index] ?? plan.shops[index];
-    return makeBasket({ mealIds: plan.meals.slice(index * 2, index * 2 + 2), pantry: pantryLeft, carry, retailer, preferMarks: plan.preferMarks,
+    return makeBasket({ mealIds: plan.meals.slice(index * 2, index * 2 + 2), pantry: pantryLeft, carry, retailer, wanted,
       slotFee: plan.fees[index][retailer], extras: plan.extras[index] });
   });
   const remaining = {};
@@ -141,7 +151,11 @@ export function basketList(basket) {
 export function transferItems(basket) {
   return [...basket.lines.map(({ id, missing, pack }) => {
     const { name, unit } = ingredients[id];
-    return `${quantity(missing, unit)} ${pack.premium ? 'M&S ' : ''}${name}`;
+    // Name the pack's range (such as M&S) and any preferred marks it carries, in list order.
+    const named = Object.keys(qualityMarks).filter(mark => pack.matched?.includes(mark)
+      || (qualityMarks[mark].kind === 'range' && pack.marks?.includes(mark)));
+    const marks = named.map(mark => `${qualityMarks[mark].name} `).join('');
+    return `${quantity(missing, unit)} ${marks}${name}`;
   }), ...basket.extras.map(extra => extra.name)];
 }
 

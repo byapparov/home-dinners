@@ -1,8 +1,8 @@
 import { deepEqual, equal, match, notDeepEqual, ok } from 'node:assert/strict';
 import test from 'node:test';
-import { ingredients, recipes } from '../public/catalogue.mjs';
+import { ingredients, qualityMarks, recipes } from '../public/catalogue.mjs';
 import { recipeCountries } from '../public/classics.mjs';
-import { addDays, basketList, dateLabel, findRecipe, isWeekStart, makePlan, menuFor, newWeek, packFor, startingWeek, transferItems } from '../public/planner.mjs';
+import { addDays, basketList, dateLabel, findRecipe, isWeekStart, makePlan, menuFor, newWeek, packFor, startingWeek, transferItems, wantedMarks } from '../public/planner.mjs';
 
 const monday = '2026-11-30';
 const pairedPlan = () => ({
@@ -202,9 +202,32 @@ test('retailer comparison keeps selections intact and honours the quality prefer
   plan.preferMarks = false;
   const value = makePlan(plan, {}, { 0: 'ocado' }).orders[0];
   ok(value.subtotal < start.subtotal);
-  equal(line(value, 'chicken').pack.premium, false);
-  const beans = packFor(ingredients.greenBeans, 'tesco', 400, true);
+  ok(!line(value, 'chicken').pack.marks.includes('ms'));
+  ok(transferItems(value).some(item => /^600 g Chicken breast$/.test(item)));
+  const beans = packFor(ingredients.greenBeans, 'tesco', 400, ['ms']);
   deepEqual([beans.count, beans.amount, beans.surplus, beans.cost], [2, 440, 40, 300]);
+});
+
+test('quality preferences rank packs by the marks they carry and never rule a pack out', () => {
+  const plan = pairedPlan();
+  const ocado = preferences => makePlan(plan, {}, { 0: 'ocado' }, preferences).orders[0];
+  // British only: the cheaper British pack wins over the M&S one, which is also British.
+  const british = line(ocado({ '*': ['british'] }), 'chicken').pack;
+  deepEqual([british.title, british.matched], ['Ocado British chicken breast', ['british']]);
+  // Both marks: the pack carrying both wins even though it costs more.
+  equal(line(ocado({ '*': ['british', 'ms'] }), 'chicken').pack.title, 'M&S British chicken breast');
+  // An ingredient's own list replaces the list for all ingredients; an empty list means cheapest.
+  const own = ocado({ '*': ['ms'], chicken: [] });
+  equal(line(own, 'chicken').pack.title, 'Ocado British chicken breast');
+  // A mark no pack carries leaves every pack in the running.
+  equal(line(ocado({ '*': ['organic'] }), 'chicken').pack.title, 'Ocado British chicken breast');
+  // Unknown marks are ignored, and the transfer list names the range and the preferred marks.
+  deepEqual(wantedMarks({ '*': ['ms', 'no-such-mark'] }, 'chicken'), ['ms']);
+  ok(transferItems(ocado({ '*': ['british', 'ms'] })).includes('600 g M&S British Chicken breast'));
+  // Every built-in pack's marks come from the fixed list.
+  for (const ingredient of Object.values(ingredients)) {
+    for (const pack of Object.values(ingredient.offers).flat()) ok(pack.marks.every(mark => qualityMarks[mark]), pack.title);
+  }
 });
 
 test('minimums, surcharge boundaries and manual extras affect only their delivery', () => {

@@ -58,6 +58,9 @@
       },
       "pricePence": 250,
       "life": "2w+",
+      "marks": [
+        "organic"
+      ],
       "ingredient": "tofu",
       "usablePerPack": 280
     },
@@ -115,6 +118,9 @@
       },
       "pricePence": 109,
       "life": "3d+",
+      "marks": [
+        "british"
+      ],
       "ingredient": "babyPotato",
       "usablePerPack": 1000
     },
@@ -171,6 +177,9 @@
       },
       "pricePence": 465,
       "life": "4d+",
+      "marks": [
+        "british"
+      ],
       "ingredient": "porkBelly",
       "usablePerPack": 500
     },
@@ -185,6 +194,9 @@
       },
       "pricePence": 495,
       "life": "4d+",
+      "marks": [
+        "british"
+      ],
       "ingredient": "chicken",
       "usablePerPack": 650
     },
@@ -227,6 +239,9 @@
       },
       "pricePence": 235,
       "life": "2m+",
+      "marks": [
+        "gluten-free"
+      ],
       "ingredient": "gochujang",
       "usablePerPack": 250
     },
@@ -255,6 +270,9 @@
       },
       "pricePence": 95,
       "life": null,
+      "marks": [
+        "fairtrade"
+      ],
       "ingredient": "sugar",
       "usablePerPack": 500
     },
